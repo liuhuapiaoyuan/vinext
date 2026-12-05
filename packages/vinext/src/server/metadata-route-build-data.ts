@@ -342,6 +342,19 @@ function readMetadataFileFacts(
   return facts;
 }
 
+/**
+ * The content hash a build gives a metadata route file for its links.
+ *
+ * Reads through the same stat-keyed facts cache as the generated entry data,
+ * so repeated hash lookups do not re-read unchanged files.
+ */
+export function createMetadataRouteContentHash(route: MetadataFileRoute): string {
+  return readMetadataFileFacts(route, {
+    includeDimensions: false,
+    includeBase64: false,
+  }).contentHash;
+}
+
 /** Clear build-time metadata content facts. Call when the dev server invalidates app files. */
 export function clearMetadataRouteBuildDataCache(): void {
   metadataFileFactsCache.clear();

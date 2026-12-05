@@ -156,6 +156,13 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     return NextResponse.rewrite(target);
   }
 
+  // No App route matches this href, so only the server can resolve it. A
+  // default <Link> to it must still be prefetched, as in Next.js.
+  // Coverage: tests/e2e/app-router-prod/middleware-rewrite-prefetch.spec.ts
+  if (pathname === "/middleware-rewrite-prefetch-target") {
+    return NextResponse.rewrite(new URL("/about", request.url));
+  }
+
   if (pathname.startsWith("/encoded-parity/middleware/")) {
     const target = request.nextUrl.clone();
     target.pathname = pathname.replace("/encoded-parity/middleware/", "/encoded-parity/page/");
@@ -404,6 +411,27 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     });
   }
 
+  // Issue #4946: middleware sets a status, then the route calls redirect() /
+  // permanentRedirect(). The redirect's own 307/308 must win.
+  if (pathname === "/middleware-rewrite-status-redirect") {
+    return NextResponse.rewrite(new URL("/middleware-status-redirect-target", request.url), {
+      status: 404,
+    });
+  }
+  if (pathname === "/middleware-rewrite-status-redirect-route") {
+    return NextResponse.rewrite(new URL("/api/middleware-status-redirect-route", request.url), {
+      status: 404,
+    });
+  }
+  if (pathname === "/middleware-rewrite-status-gssp-redirect") {
+    return NextResponse.rewrite(new URL("/middleware-status-gssp-redirect", request.url), {
+      status: 404,
+    });
+  }
+  if (pathname === "/middleware-status-permanent-redirect") {
+    return NextResponse.next({ status: 404 });
+  }
+
   // Action forward loop test: rewrite POSTs from /nextjs-compat/action-forward-loop
   // to /nextjs-compat/action-forward-loop-rewrite so the receiving page does not
   // bundle the action. Without the x-action-forwarded guard, a multi-worker
@@ -597,6 +625,23 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     }
   }
 
+  // Hands the requested pathname to the owner layout of an intercepted slot,
+  // so a refresh shows which request rendered that layout.
+  // Coverage: tests/e2e/app-router/interception-refresh-middleware-headers.spec.ts
+  if (pathname.startsWith("/intercept-refresh-mw/")) {
+    const headers = new Headers(request.headers);
+    headers.set("x-intercept-refresh-mw", pathname);
+    return NextResponse.next({ request: { headers } });
+  }
+
+  // An interception source whose public pathname names a page without the
+  // intercepted slot, rewritten to a page that has it.
+  if (pathname === "/nextjs-compat/intercept-source-group/club/moved") {
+    const target = request.nextUrl.clone();
+    target.pathname = "/nextjs-compat/intercept-source-group/club/acme";
+    return NextResponse.rewrite(target);
+  }
+
   // Forward search params as a header for RSC testing
   // Ref: opennextjs-cloudflare middleware.ts — search-params header
   const requestHeaders = new Headers(request.headers);
@@ -653,6 +698,12 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       "script-src 'nonce-vinext-test-nonce' 'strict-dynamic';",
     );
   }
+  if (pathname.startsWith("/font-navigation/") && request.nextUrl.searchParams.has("csp-nonce")) {
+    r.headers.set(
+      "content-security-policy",
+      "script-src 'nonce-vinext-test-nonce' 'strict-dynamic'; style-src 'nonce-vinext-test-nonce';",
+    );
+  }
   if (pathname.startsWith("/metadata-icons-stream")) {
     r.headers.set(
       "content-security-policy",
@@ -697,7 +748,12 @@ export const config = {
     "/middleware-rewrite-query",
     "/middleware-rewrite-keep-original-query",
     "/middleware-rewrite-status",
+    "/middleware-rewrite-status-redirect",
+    "/middleware-status-permanent-redirect",
+    "/middleware-rewrite-status-redirect-route",
+    "/middleware-rewrite-status-gssp-redirect",
     "/middleware-rewrite-unprefixed/:path*",
+    "/middleware-rewrite-prefetch-target",
     "/middleware-blocked",
     "/internal-header-secret.txt",
     "/static-file-header-collision.txt",
@@ -745,6 +801,7 @@ export const config = {
     "/nextjs-compat/action-node-mw",
     "/action-cache-control/:path*",
     "/metadata-icons-stream/:path*",
+    "/font-navigation/:path*",
     "/config-link-preload",
     "/use-client-page-pathname/:path*",
     "/rsc-fetch-redirect-src",
@@ -761,6 +818,8 @@ export const config = {
     "/mw-gated-fallback-pages",
     "/photos/:path*",
     "/interception-mw/:path*",
+    "/intercept-refresh-mw/:path*",
+    "/nextjs-compat/intercept-source-group/club/moved",
     "/actions",
     "/beforeinteractive-head-ordering/:path*",
     "/beforeinteractive-head-ordering",

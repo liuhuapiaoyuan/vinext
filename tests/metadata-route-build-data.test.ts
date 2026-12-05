@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { invalidateMetadataFileCache } from "../packages/vinext/src/server/metadata-routes.js";
 import {
+  createMetadataRouteContentHash,
   createMetadataRouteEntriesSource,
   createMetadataRouteEntryData,
   createMetadataRouteEntrySource,
@@ -313,6 +314,20 @@ describe("metadata route build data", () => {
     createMetadataRouteEntryData(route);
 
     expect(readFileSpy.mock.calls.filter(([file]) => file === filePath)).toHaveLength(1);
+    readFileSpy.mockRestore();
+  });
+
+  it("reuses cached content facts across repeated metadata content hashes", () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "vinext-metadata-route-hash-"));
+    const filePath = path.join(tempDir, "opengraph-image.png");
+    fs.copyFileSync(imagePath, filePath);
+    const route = createRoute({ filePath });
+
+    const firstHash = createMetadataRouteContentHash(route);
+    const readFileSpy = vi.spyOn(fs, "readFileSync");
+    expect(createMetadataRouteContentHash(route)).toBe(firstHash);
+    expect(readFileSpy.mock.calls.filter(([file]) => file === filePath)).toHaveLength(0);
+    expect(createMetadataRouteEntryData(route).contentHash).toBe(firstHash);
     readFileSpy.mockRestore();
   });
 });
