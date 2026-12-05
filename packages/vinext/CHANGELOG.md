@@ -1,5 +1,11 @@
 # vinext
 
+## 1.0.0-beta.0.47
+
+### Patch Changes
+
+- fix(upstream): sync with vinext 1.4.7 (177 upstream commits)
+
 ## 1.4.7
 
 ### Bug Fixes
@@ -18,7 +24,7 @@
 - render the target directly when a rewrite serves an intercepting source as a page without the intercept (#4802)
 - head an intercepted render by the metadata files of the intercepting page's own path (#4801)
 - keep a layout's parallel slots in the document of a page's notFound(), forbidden() and unauthorized() (#4800)
-- intercept from an unmatched URL's not-found page only where /_not-found matches the source (#4799)
+- intercept from an unmatched URL's not-found page only where /\_not-found matches the source (#4799)
 - return softly to an intercepted entry whose committed tree the client still holds (#4798)
 - keep the layouts a refresh renders for an intercepted route (#4797)
 - render the whole intercepting route from a sibling page without the slot (#4796)
